@@ -1,0 +1,20 @@
+# Environment files (never commit any .env files, including .env.example)
+.env
+.env.*
+
+# Dependencies & build output
+node_modules/
+dist/
+.vite/
+
+# Raw temporary test/coverage scratch outputs
+# (Automated test code in tests/ & e2e/, plus curated screenshots/ & test-videos/, ARE tracked)
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
