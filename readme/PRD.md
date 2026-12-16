@@ -1,6 +1,7 @@
 # PRD — Pearl & Co. Sip Streak Campaign Page
 
-> **Repository:** https://github.com/howardyam/pearlnco
+> **Repository:** https://github.com/howardyam/pearlnco  
+> **Live URL:** https://pearlnco.vercel.app
 
 ## 1. Overview & Goal
 
@@ -101,7 +102,7 @@ Per Ms. Lynn's reply, every choice below is decided with the member first and wi
 - **Stack:** Vite + React + TypeScript + `qrcode` (offline SVG) + ESLint + Vitest + React Testing Library + Playwright.
 - **Environment variables:** Read `CAMPAIGN_ID`, `PAGE_EVENT_PATH`, and `SITE_ERROR_PATH` from `.env` via Vite `envPrefix: ['VITE_', 'CAMPAIGN_', 'PAGE_EVENT_', 'SITE_ERROR_']` (zero hardcoded config values in `src/`).
 - **Git safety:** All `.env` and `.env.*` files (including `.env.example`) are excluded via `.gitignore` so nothing `.env`-related is **ever** pushed to GitHub.
-- **Tracked test & evidence folders:** Automated test code (`tests/`, `e2e/`) and curated proof folders (`screenshots/` for required phone screenshots incl. error, and `test-videos/` for curated Playwright `.webm` run recording(s)) **are** committed and pushed to GitHub so reviewers can inspect them. Only noisy temporary scratch reports (`playwright-report/`, `test-results/`, `blob-report/`, `coverage/`) are gitignored.
+- **Tracked test, doc & evidence folders:** Automated test code (`tests/`, `e2e/`), project docs (`readme/`, while keeping original `README.md` untouched at root), and curated proof (`screenshots-and-videos/` containing happy-path & per-step error screenshots `01`–`20` plus `error-and-retry.webm`) **are** committed and pushed to GitHub so reviewers can inspect them. Only noisy temporary scratch reports (`playwright-report/`, `test-results/`, `blob-report/`, `coverage/`) are gitignored.
 - **Read-only mock:** `mock/backend.js` stays completely untouched and is imported first in `src/main.tsx` so its `globalThis.fetch` interceptor runs before any telemetry request.
 
 ---
@@ -120,10 +121,10 @@ Per Ms. Lynn's reply, every choice below is decided with the member first and wi
 
 ## 7. Submission Deliverables Checklist (`README.md`)
 
-- [ ] GitHub repo link (no `.env` or `.env.*` files committed)
-- [ ] Live deployed link (Vercel / Netlify) testable directly on a phone
-- [ ] One PR (or `CHANGES.md`) starting with plain-English **What:** and **Why:** for non-coders
-- [ ] High-signal automated tests (lint, unit, component, Playwright E2E)
-- [ ] `AI_LOG.md` (<= 1 page: tools, verbatim prompts, >= 3 AI mistakes caught, manual checks, time breakdown)
-- [ ] Phone screenshots of every screen, including at least one error state
-- [ ] Short `README.md` with clear run instructions
+- [x] GitHub repo link (`https://github.com/howardyam/pearlnco` — no `.env` or `.env.*` files committed)
+- [x] Live deployed link (`https://pearlnco.vercel.app`) verified end-to-end (16/16 live checks)
+- [x] Plain-English **What:** and **Why:** summary for non-coders (`readme/CHANGES.md`)
+- [x] High-signal automated tests (`lint`, `typecheck`, 12 unit, 9 flow, 5 Playwright E2E)
+- [x] `readme/AI_LOG.md` (<= 1 page: tools, verbatim prompts, 5 AI mistakes caught, manual checks, time breakdown)
+- [x] Phone screenshots of every screen and error state (`01`–`20`) + `error-and-retry.webm` in `screenshots-and-videos/`
+- [x] Run & deployment guide (`readme/HOW_TO_RUN.md`) with original `README.md` kept at root

@@ -1,6 +1,6 @@
 # AI Log — Sip Streak Campaign Page
 
-> *Living log (kept to <= 1 page and updated through testing & deployment).*
+> *Final log (kept to <= 1 page).*
 
 ## 1. AI Tools Used
 - **Antigravity CLI:** Auditing the brief/contract/mock backend, drafting client clarifications and `readme/PRD.md` / `readme/TESTING.md`, building the Vite + React + TypeScript app, and writing/running all 4 automated test passes (ESLint/TypeScript, Vitest unit, React Testing Library flows, Playwright E2E).
@@ -30,10 +30,12 @@
 - Inspected `mock/backend.js` directly (`STATUS` map, `call()` cut-off logic, exact lines) and diffed the updated 15-12-2026 package against the original files.
 - Verified `.gitignore` excludes all `.env` and `.env.*` files so nothing `.env`-related is pushed to GitHub, and organized docs into `readme/` (keeping original `README.md` at root) and evidence into `screenshots-and-videos/`.
 - Flagged sub-render rapid double-click protection (synchronous ref + API lock beyond React `disabled`) and progressive `Try again` cooldown (`0s -> 3s -> 6s -> 10s`), documented in plain English in `readme/CHANGES.md`.
-- Tested the local app in browser DevTools (`326 × 659` & throttling dropdown) and verified all 4 automated passes (`0` lint/type errors, `12/12` unit, `9/9` flow, `5/5` E2E, `20` screenshots + `error-and-retry.webm` — watched manually). *(Pass 5 real-phone check comes after deployment.)*
+- Tested locally in browser DevTools (`326 × 659` & throttling dropdown) and verified all 4 automated passes (`0` lint/type errors, `12/12` unit, `9/9` flow, `5/5` E2E, `20` screenshots + `error-and-retry.webm` — watched manually).
+- Verified live deployment at `https://pearlnco.vercel.app`: caught missing build-time env vars (`void 0`) on initial Vercel deploy, redeployed with env vars enabled, and confirmed `16/16` live checks (including recovery from a natural 1-in-8 connection drop).
 
 ## 5. Rough Time Breakdown
 - **Spec audit, cross-check, client clarification & planning (`PRD.md`, `TESTING.md`):** ~1 hr 15 min
 - **Development (Push 2: Vite/React/TS app, retry cooldown, reload-safe poll highlight, `CHANGES.md`):** ~1 hr
 - **Testing & organization (Push 3: Pass 1–4 automated tests, 20 screenshots, 7-chapter error/retry video, folder cleanup):** ~1 hr 15 min
-- **Deployment & real-phone check (Push 4):** *(to be logged after deploy)*
+- **Deployment & live verification (Push 4–5: `HOW_TO_RUN.md`, Vercel deploy & env redeploy, 16/16 live checks):** ~25 min
+- **Total:** ~3 hr 55 min
