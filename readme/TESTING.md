@@ -77,15 +77,35 @@ Testing is intentionally separated into **5 independent passes** (static checks,
   2. **Desktop Viewport (`1280 × 800`):**
      - Verify `"Sip Streak is made for your phone."`, SVG QR code rendered locally (no external image/API requests), and `"Scan it with your phone's camera."`.
      - Verify `[mock] /pageEvent` logs `page_shown` with `page: 'other'` and `visit` is skipped on desktop.
-  3. **Errors & Console Telemetry Verification:**
-     - Invalid email (`invalid-argument`), wrong OTP countdown (`5 -> 4 -> ... -> 1 try left.` -> lockout), and simulated dropped call -> **Try again**.
-     - Inspect captured console logs to verify `[mock] /pageEvent` (`page_shown`, `login_chosen`, `tapped`) and `[mock] /siteError` match `CONTRACT.md` schemas and omit emails/names/query strings.
-  4. **Phone Screenshot & Video Capture:**
-     - Save clean `390 × 844` screenshots (plus desktop QR screenshot) into `screenshots/` for submission: Home, Email, Code, Details, Today, Reward Pop-up, Poll Done, Leaderboard, and an inline Error state.
-     - Save curated lightweight `.webm` Playwright recording(s) of the automated mobile flow and retry recovery into `test-videos/` so reviewers can watch the automated run directly from GitHub.
+  3. **Every-Screen Errors, Refusals, Cooldown & Console Telemetry (`screenshots-and-videos/error-and-retry.webm`):**
+     - 7 titled chapters with ~3s Pearl & Co. chapter cards covering:
+       1. Home (`visit` drop + `Loading...` -> **Try again**)
+       2. Sign up Step 1 (`invalid-argument` email + `Send code` drop -> **Try again**)
+       3. Sign up Step 2 (wrong OTP `000000` tries countdown + `Log in` drop -> `siteError` check with zero leaked email -> **Try again**)
+       4. Sign up Step 3 (unticked privacy refusal + `join` drop **after** work -> **Try again** reconciles cleanly to Today)
+       5. Today Check-in (Day-1 drop **after** work -> **Try again** reconciles to `Checked in today ✓` + free topping note)
+       6. Today Poll (drop before work -> **Try again** submits picked drink)
+       7. Leaderboard (3 consecutive drops -> `0s -> 3s -> 6s` progressive cooldown + calm outage note -> recovery to Top 10)
+  4. **Real Browser `3G` Network Throttling (CDP) & Reload Drop Recovery:**
+     - Uses Playwright CDP (`Network.setCacheDisabled(true)` + `Network.emulateNetworkConditions` at 3G latency/throughput) on a `326 × 659` cold load -> verifies zero horizontal overflow and zero console errors.
+     - Reloads while signed in with `showCampaign` forced to drop -> verifies `Welcome back` skeleton -> inline error + **Try again** recovery.
+  5. **Phone Screenshot & Video Capture:**
+     - Save clean `390 × 844` happy-path screenshots (`01`–`08`) + Desktop QR (`09`) + per-step error screenshots (`10`–`20` covering Home `visit` drop, bad email, `Send code` drop, wrong OTP, `Log in` drop, privacy refusal, `Join` drop, Check-in drop, Poll drop, Leaderboard 3-drop outage cooldown, and returning-session reload drop) into `screenshots-and-videos/` for submission.
+     - Save the lightweight `.webm` Playwright recording (`error-and-retry.webm`) alongside them in `screenshots-and-videos/` so reviewers can inspect the full error and retry flow directly from GitHub.
 - **What Gets Committed vs. Ignored on GitHub:**
-  - **Tracked & pushed:** `tests/`, `e2e/` (automated test source code), `screenshots/` (phone & error screenshots), and `test-videos/` (curated Playwright run recording(s)).
+  - **Tracked & pushed:** `tests/`, `e2e/` (automated test source code), `readme/` (all project docs & logs while keeping original `README.md` at root), and `screenshots-and-videos/` (all curated phone/error screenshots & Playwright recordings).
   - **Gitignored (local scratch only):** raw temporary outputs (`playwright-report/`, `test-results/`, `blob-report/`, `coverage/`).
+
+---
+
+## Manual Browser Lag & Drop Checks (Chrome / Edge DevTools)
+
+- **Cold-load throttling (`Slow 4G` / `3G` + `Disable cache`):** In Chrome/Edge DevTools **Network**, tick **Disable cache** and pick **3G** or **Slow 4G** before hard-refreshing (`Ctrl+Shift+R`) at `390 × 844` or `326 × 659`. This tests downloading HTML/JS/CSS over a slow phone connection.
+- **Why `Offline` in DevTools does not stop `mock/backend.js`:** After the page opens, `mock/backend.js` simulates `300ms–1500ms` latency and 1-in-8 connection drops purely inside JavaScript (`setTimeout` + `localStorage`), making no real network requests.
+- **Force drops on demand in DevTools Console (before clicking any button):**
+  - Drop **before** backend work: `(() => { const orig = Math.random, q = [0.9, 0.05, 0.8]; Math.random = () => q.length ? q.shift() : orig(); })();`
+  - Drop **after** backend work (`Join` / `Check in`): `(() => { const orig = Math.random, q = [0.9, 0.05, 0.1]; Math.random = () => q.length ? q.shift() : orig(); })();`
+  - Force 3 consecutive drops (cooldown & outage note): `(() => { const orig = Math.random, q = [0.5,0.05,0.8, 0.5,0.05,0.8, 0.5,0.05,0.8]; Math.random = () => q.length ? q.shift() : orig(); })();`
 
 ---
 
