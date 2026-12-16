@@ -30,6 +30,7 @@ Testing is intentionally separated into **5 independent passes** (static checks,
      - All 9 user-facing codes (`invalid-argument`, `permission-denied`, `not-found`, `resource-exhausted`, `unauthenticated`, `unavailable` `[503]`, `failed-precondition`, `already-exists`, `out-of-range` `[400]`) strip trailing ` [NNN]` and show the backend message verbatim.
      - Classifies strictly by `error.code`, NOT HTTP status (`503` on `unavailable` still shows message; `500` on `internal` shows generic message).
      - `internal` (`[0]` & `[500]`), unknown `functions/*` codes, and `signIn`'s plain `Error('auth/invalid-custom-token')` return `"Something went wrong. Please try again."`.
+     - `getRetryCooldownSeconds(1..5)` returns `0, 3, 6, 10, 10` (immediate 1st retry, progressive cooldown capped at 10s for consecutive failures).
      - `sanitizeForSiteError`: preserves raw backend message while stripping email addresses, known member names, and cutting any URL inside a message to its pathname (no `?` or `#`).
   2. `tests/unit/telemetry.test.ts`
      - `sendPageEvent` sends `{ data: { campaignId, visitorId, page, name, ...extra } }` to configured `PAGE_EVENT_PATH` with `keepalive: true`, never throws if `fetch` rejects.
@@ -57,6 +58,8 @@ Testing is intentionally separated into **5 independent passes** (static checks,
      - When `joined: false` and `missing` is empty (partial save recovery), renders a single **Join Sip Streak** button and skips redundant `saveProfile`.
   3. `tests/flow/network-recovery.test.tsx`
      - Initial `visit` or `showCampaign` failure shows calm inline error + **Try again** (`tapped: 'retry'`), never a blank screen or stuck spinner.
+     - **Zero silent auto-retries & progressive outage cooldown:** Verify a dropped call fires only **1** request (never silently retried), **Try again** is immediately enabled on 1st failure (`0s`), enforces `3s` cooldown on 2nd consecutive failure, enforces `6s` cooldown + displays the calm *"Still having trouble reaching Pearl & Co."* helper note on 3rd failure, and resets cooldown on success.
+     - **Poll retry:** Transient failure on Today's poll surfaces **Try again** (`tapped: 'retry'`) and retries the last picked drink option cleanly.
      - Simulated `afterWork` drop (`internal [0]`) followed by retry returning `already-exists` on `join` or `completeTask` displays the refusal message and reconciles cleanly via `showCampaign`.
      - Returning signed-in user renders `"Hi, <firstName>"` directly from `showCampaign().firstName`, and `live === false` renders the ended-promotion notice.
 

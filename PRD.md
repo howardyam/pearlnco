@@ -63,7 +63,7 @@ Exact contract rules from the updated `README.md`, `CONTRACT.md`, and `mock/back
 | **`checkLoginCode` + `signIn`** | **Log in**, **Send a new code**, and **Back** locked while verifying. | Transitions smoothly into loading `showCampaign` (never blank). | Inline error (`"That code isn't right. 1 try left."`, `"Too many tries..."`, `"Ask for a code first."`, or generic) with **Send a new code** ready. |
 | **`showCampaign`** | Calm loading card (never blank or stuck spinner). | Uses `campaign.firstName`; routes to Ended (`!live`), Step 3 (`!joined`), or Today (`joined`). | Calm error card + **Try again** (`tapped: 'retry'`). On `unauthenticated`, runs `signOut()` and returns cleanly to login. |
 | **`saveProfile` + `join`** | **Join** button locked with busy state. | Opens Today screen (and shows reward modal if `join` returns `rewards.given` or `rewards.gone`). | Inline error + retry; skips `saveProfile` if already saved; on `already-exists`, shows message & reconciles via `showCampaign` to Today. |
-| **`completeTask`** (Check-in & Poll) | Check-in button locks; Poll locks **all 4 option buttons** simultaneously. | Check-in -> `"Checked in today ✓"` + reward/out-of-stock modal; Poll -> `"Thanks for voting ✓"` (+ locally remembered pick for today). | Inline error under only the failed card + **Try again**; on `already-exists`, reconciles via `showCampaign` (plus gentle Day-1 reassurance if dropped after 1st check-in attempt). |
+| **`completeTask`** (Check-in & Poll) | Check-in button locks; Poll locks **all 4 option buttons** simultaneously. | Check-in -> `"Checked in today ✓"` + reward/out-of-stock modal; Poll -> `"Thanks for voting ✓"` (+ highlights local pick for today, falling back cleanly if opened on another device). | Inline error under only the failed card + **Try again**; on `already-exists`, reconciles via `showCampaign` (plus gentle Day-1 reassurance if dropped after 1st check-in attempt). |
 | **`leaderboard`** | Calm loading state inside Leaderboard area (tab bar stays interactive). | Top 10 (`#1`–`#10`, singular/plural `day`/`days`) + pinned `"You: #N, X days"` footer. | Inline error inside Leaderboard area + **Try again** (`tapped: 'retry'`); tab bar stays usable. |
 
 ### 3.1 Rapid / Accidental Double-Click Protection (3-Layer Guard)
@@ -81,13 +81,18 @@ Relying only on React's `disabled` prop leaves a tiny sub-frame window before Re
 Per Ms. Lynn's reply, every choice below is decided with the member first and will be explained in plain English in the PR's **Why:** section:
 
 1. **Promotion ended (`live === false`):** Show a calm *"Sip Streak has ended"* notice and hide sign-up/task actions, while still letting already-joined members open **Leaderboard** to view final standings.
-2. **Today's poll UX & after-vote state:** Tapping a drink option submits immediately while locking all 4 option buttons to prevent double-taps. After voting, display `"Thanks for voting ✓"` and highlight the member's picked drink for that email + Malaysia day (UTC+8) in local storage (falling back to `"Thanks for voting ✓"` on a new device).
+2. **Today's poll UX & after-vote state:** Tapping a drink option submits immediately while locking all 4 option buttons to prevent double-taps. After voting, display `"Thanks for voting ✓"` and highlight the member's picked drink on this device for that Malaysia day (UTC+8) using a non-PII session hash (falling back cleanly to `"Thanks for voting ✓"` on another device, since the backend only tracks that they voted today).
 3. **Out-of-stock rewards (`rewards.gone`) & `join` rewards:** Inspect `rewards.given` and `rewards.gone` on both `join` and `completeTask`. Normalize `"A free topping"` -> `"You got a free topping!"`. If `rewards.gone` is non-empty, show a calm pop-up: *"All free toppings have been claimed — thanks for checking in!"*
 4. **Post-mutation drop recovery (`internal [0]` -> `already-exists`):** Show the backend refusal message calmly **and** immediately reconcile via `showCampaign` so the member moves to Today (`join`) or sees `"Checked in today ✓"` / `"Thanks for voting ✓"` (`completeTask`) instead of getting trapped. On a dropped Day-1 check-in retry, show a gentle inline reassurance note without fabricating an unconfirmed reward pop-up.
 5. **Partial save (`joined: false` with empty `missing`):** Skip redundant `saveProfile` and display a single **Join Sip Streak** button to finish `join`.
 6. **`siteError` scope:** Report every failed backend call (matching `README.md` *"report each failure"* and `CONTRACT.md`'s `checkLoginCode` example) plus uncaught `crash` errors (omitting `code`/`status`), deduplicated by `(where, code, status)` per page load and capped at 5.
 7. **Computer QR screen (`>= 640px`):** Render `design/screens.md`'s exact message with a locally generated SVG QR code (`qrcode`, zero external calls), send `page_shown` with `page: 'other'`, and skip `visit` on desktop (run `visit` if resized down to phone width).
 8. **Account switching & helper pop-ups:** Add a subtle **Sign out** link in the Today/Leaderboard header (supports switching between per-email member accounts), 3 short steps in the **"How it works"** pop-up, and a short privacy summary pop-up when tapping *"privacy notice"*.
+9. **No silent auto-retry + progressive `Try again` cooldown + calm loading placeholders:**
+   - *The concern:* Silent background retries risk sending duplicate login codes, confusing members on non-idempotent writes (`afterWork` drops), and hammering an already struggling server; meanwhile, mashing **Try again** during a real outage creates a retry storm.
+   - *Final solution:* Keep **0 silent auto-retries** (`retry: 0` across all calls). Show a consistent **Try again** button (`tapped: 'retry'`) on transient failures across every screen (Home, Welcome back, Sign up, Check-in, Poll, Leaderboard). Allow instant retry (`0s`) on the 1st failure, then apply a short progressive cooldown (`3s` -> `6s` -> `10s` cap, resetting on success) plus a calm *"Still having trouble reaching Pearl & Co..."* helper line from the 3rd consecutive failure. Use soft skeleton placeholders on Welcome back & Leaderboard to prevent layout jump during slow `0.3s–1.5s` loads.
+
+*(See `CHANGES.md` for the plain-English **What / Why** PR description written for non-coders.)*
 
 ---
 
@@ -106,7 +111,7 @@ Per Ms. Lynn's reply, every choice below is decided with the member first and wi
 | Round | Stage | Contents (Verified Before Push) |
 | --- | --- | --- |
 | **Push 1** | Planning | Updated starter files + `.gitignore`, `PRD.md`, `TESTING.md`, `AI_LOG.md` (no `.env`) |
-| **Push 2** | Development | Vite/React/TS app scaffold, `src/lib/*` contract/telemetry/error layer, all screens & CSS |
+| **Push 2** | Development | Vite/React/TS app scaffold, `src/lib/*` contract/telemetry/error layer, all screens, CSS, `CHANGES.md` (**What/Why** draft) |
 | **Push 3** | Testing | Separate passes per `TESTING.md`: ESLint/TS, `tests/` (unit + RTL flow), `e2e/` (Playwright), plus curated `test-videos/` |
 | **Push 4** | Iteration & Polish | Fixes from tests/manual checks, curated `screenshots/` (every phone screen incl. error), final `README.md`, `CHANGES.md` (PR **What/Why**), `AI_LOG.md` (<= 1 page) |
 | **Push 5** | Deploy | Live Vercel/Netlify deployment (env vars configured in hosting dashboard) + real-phone verification |
